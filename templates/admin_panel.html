@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — GAW Learning{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto p-4 md:p-8">
+
+  <!-- Side-by-Side Management Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+    <!-- Left Column: Student Management -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[650px]">
+      
+      <!-- Section Header -->
+      <div class="p-5 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Students</h2>
+          <p class="text-xs text-gray-500">Manage user accounts and permissions</p>
+        </div>
+        <a href="{{ url_for('register_student') }}" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition-all shadow-sm">
+          <i class="ti ti-plus text-sm"></i> Register
+        </a>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="p-4 border-b border-gray-100 bg-white">
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+            <i class="ti ti-search text-base"></i>
+          </span>
+          <input type="text" id="studentSearch" onkeyup="filterTable('studentSearch', 'studentTableBody')" 
+                 placeholder="Search by name, email, or role..." 
+                 class="w-full pl-9 pr-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"/>
+        </div>
+      </div>
+
+      <!-- Scrollable Data Table -->
+      <div class="flex-1 overflow-y-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-gray-50 text-gray-500 font-semibold sticky top-0 border-b border-gray-100 z-10">
+            <tr>
+              <th class="py-3 px-4">User Details</th>
+              <th class="py-3 px-4">Role</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody" class="divide-y divide-gray-100">
+            {% for student in students %}
+            <tr class="hover:bg-gray-50/80 transition-colors">
+              <td class="py-3 px-4">
+                <p class="font-semibold text-gray-900 leading-tight">{{ student.StudentName }}</p>
+                <p class="text-gray-400 text-[11px]">{{ student.Email }}</p>
+              </td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize 
+                  {{ 'bg-purple-50 text-purple-600' if student.Role == 'admin' else 'bg-blue-50 text-blue-600' }}">
+                  {{ student.Role }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="inline-flex items-center gap-1">
+                  <a href="{{ url_for('edit_student', student_id=student.StudentID) }}" class="p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Edit">
+                    <i class="ti ti-edit text-base"></i>
+                  </a>
+                  <form method="POST" action="#" onsubmit="return confirm('Delete student?');" class="inline">
+                    <button type="submit" class="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+                      <i class="ti ti-trash text-base"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr class="no-data">
+              <td colspan="3" class="text-center py-12 text-gray-400 text-xs">No students registered yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Books Management -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[650px]">
+      
+      <!-- Section Header -->
+      <div class="p-5 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Books Catalog</h2>
+          <p class="text-xs text-gray-500">Manage library inventory and assets</p>
+        </div>
+        <a href="{{ url_for('create_book') }}" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition-all shadow-sm">
+          <i class="ti ti-plus text-sm"></i> Add Book
+        </a>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="p-4 border-b border-gray-100 bg-white">
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+            <i class="ti ti-search text-base"></i>
+          </span>
+          <input type="text" id="bookSearch" onkeyup="filterTable('bookSearch', 'bookTableBody')" 
+                 placeholder="Search by title, author, or ISBN..." 
+                 class="w-full pl-9 pr-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"/>
+        </div>
+      </div>
+
+      <!-- Scrollable Data Table -->
+      <div class="flex-1 overflow-y-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-gray-50 text-gray-500 font-semibold sticky top-0 border-b border-gray-100 z-10">
+            <tr>
+              <th class="py-3 px-4">Book Info</th>
+              <th class="py-3 px-4">ISBN</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="bookTableBody" class="divide-y divide-gray-100">
+            {% for book in books %}
+            <tr class="hover:bg-gray-50/80 transition-colors">
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-10 bg-brand-50 text-brand-600 rounded-md flex-shrink-0 flex items-center justify-center border border-brand-100">
+                    <i class="ti ti-book text-base"></i>
+                  </div>
+                  <div class="truncate max-w-[160px]">
+                    <p class="font-semibold text-gray-900 leading-tight truncate" title="{{ book.Title }}">{{ book.Title }}</p>
+                    <p class="text-gray-400 text-[11px] truncate">{{ book.Author or 'Unknown Author' }}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 px-4 font-mono text-[11px] text-gray-500">
+                {{ book.ISBN or 'N/A' }}
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="inline-flex items-center gap-1">
+                  <a href="#" class="p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Edit">
+                    <i class="ti ti-edit text-base"></i>
+                  </a>
+                  <form method="POST" action="#" onsubmit="return confirm('Delete book?');" class="inline">
+                    <button type="submit" class="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+                      <i class="ti ti-trash text-base"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr class="no-data">
+              <td colspan="3" class="text-center py-12 text-gray-400 text-xs">No books available.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- Real-time Table Search Script -->
+<script>
+  function filterTable(inputId, tbodyId) {
+    const input = document.getElementById(inputId);
+    const filter = input.value.toLowerCase().trim();
+    const tbody = document.getElementById(tbodyId);
+    const rows = tbody.getElementsByTagName('tr');
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (row.classList.contains('no-data')) continue;
+      
+      const text = row.textContent || row.innerText;
+      if (text.toLowerCase().indexOf(filter) > -1) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    }
+  }
+</script>
+{% endblock %}

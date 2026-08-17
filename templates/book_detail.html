@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Book Detail — GAW Learning{% endblock %}
+
+{% block content %}
+<div class="flex-1 bg-gradient-to-br from-blue-50 via-gray-100 to-blue-50 p-5 md:p-7">
+
+  <a href="{{ url_for('books') }}" class="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-brand-600 mb-5 transition-colors">
+    <i class="ti ti-arrow-left text-sm"></i> Back to books
+  </a>
+
+  <div class="bg-white rounded-2xl border border-black/5 shadow-sm overflow-hidden max-w-3xl">
+    <!-- Cover banner -->
+    <div class="h-40 flex items-center justify-center"
+         style="background: linear-gradient(135deg,#3b82f6,#1d4ed8)">
+      <i class="ti ti-book text-6xl text-white opacity-50"></i>
+    </div>
+
+    <div class="p-6 md:p-8">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <span class="text-[10px] bg-blue-50 text-brand-600 font-semibold px-2 py-1 rounded-full">AI & ML</span>
+          <h1 class="text-xl font-bold text-gray-900 mt-2 mb-1">Introduction to RAG Systems</h1>
+          <p class="text-sm text-gray-400">Li et al. &nbsp;·&nbsp; 2025 &nbsp;·&nbsp; 320 pages</p>
+        </div>
+        <button class="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors flex-shrink-0">
+          <i class="ti ti-download text-sm"></i> Download PDF
+        </button>
+      </div>
+
+      <p class="text-sm text-gray-600 leading-relaxed mt-5">
+        This book provides a comprehensive introduction to Retrieval-Augmented Generation (RAG) systems —
+        a paradigm that combines large language models with external knowledge retrieval to produce more
+        accurate and grounded responses. Ideal for students and practitioners building AI-powered applications.
+      </p>
+
+      <!-- Meta -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-gray-100">
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Publisher</p>
+          <p class="text-sm font-medium text-gray-700">O'Reilly Media</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Language</p>
+          <p class="text-sm font-medium text-gray-700">English</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Format</p>
+          <p class="text-sm font-medium text-gray-700">PDF</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Added</p>
+          <p class="text-sm font-medium text-gray-700">May 2025</p>
+        </div>
+      </div>
+
+      <!-- Ask AI -->
+      <div class="mt-6 bg-blue-50 rounded-xl p-4 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold text-brand-700">Have questions about this book?</p>
+          <p class="text-xs text-brand-600 mt-0.5">Ask the AI chatbot — it can summarize chapters, explain concepts, and more.</p>
+        </div>
+        <button id="askAboutBook"
+          class="flex-shrink-0 bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5">
+          <i class="ti ti-message-circle text-sm"></i> Ask AI
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('askAboutBook').addEventListener('click', function () {
+    const chatToggle = document.getElementById('chatToggle');
+    const chatPanel = document.getElementById('chatPanel');
+    const chatInput = document.getElementById('chatInput');
+    if (chatToggle) chatToggle.click();
+    if (chatInput) {
+      chatInput.value = 'Tell me about "Introduction to RAG Systems"';
+      chatInput.focus();
+    }
+  });
+</script>
+{% endblock %}

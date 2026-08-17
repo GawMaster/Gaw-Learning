@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Home — GAW Learning{% endblock %}
+
+{% block content %}
+<div class="flex-1 from-blue-50 via-gray-100 to-blue-50 p-5 md:p-7">
+ 
+  <!-- Greeting -->
+  <div class="mb-7">
+    <!-- Fixed: using session.get('user_name') to match app.py -->
+    <h1 class="text-2xl font-semibold text-gray-900">Hello, {{ session.get('user_name', 'Student') }}</h1>
+    <p class="text-sm text-gray-400 mt-1">Here's what's in your learning hub today</p>
+  </div>
+ 
+  <!-- Dynamic Stats from MySQL -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white rounded-xl p-4 border border-black/5 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs text-gray-400 font-medium uppercase tracking-wide">Books</span>
+        <i class="ti ti-books text-brand-500 text-lg"></i>
+      </div>
+      <div class="text-2xl font-bold text-gray-800">{{ total_books }}</div>
+    </div>
+
+    <div class="bg-white rounded-xl p-4 border border-black/5 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs text-gray-400 font-medium uppercase tracking-wide">Downloads</span>
+        <i class="ti ti-download text-brand-500 text-lg"></i>
+      </div>
+      <div class="text-2xl font-bold text-gray-800">{{ total_downloads }}</div>
+    </div>
+
+    <div class="bg-white rounded-xl p-4 border border-black/5 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs text-gray-400 font-medium uppercase tracking-wide">New</span>
+        <i class="ti ti-sparkles text-brand-500 text-lg"></i>
+      </div>
+      <div class="text-2xl font-bold text-gray-800">{{ recent_books|length }}</div>
+    </div>
+
+    <div class="bg-white rounded-xl p-4 border border-black/5 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs text-gray-400 font-medium uppercase tracking-wide">Categories</span>
+        <i class="ti ti-category text-brand-500 text-lg"></i>
+      </div>
+      <div class="text-2xl font-bold text-gray-800">{{ total_categories }}</div>
+    </div>
+  </div>
+ 
+  <!-- Recently Added Header -->
+  <div class="mb-5 flex items-center justify-between">
+    <h2 class="text-base font-semibold text-gray-700">Recently Added</h2>
+    <a href="{{ url_for('books') }}" class="text-xs text-brand-600 hover:underline font-medium">View all →</a>
+  </div>
+ 
+  <!-- Real Book Cards Grid -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+    {% for book in recent_books %}
+    <a href="{{ url_for('book_detail', book_id=book.BookID) }}"
+       class="book-card bg-white rounded-xl overflow-hidden border border-black/5 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 block">
+      
+      <!-- Card Cover Header -->
+      <div class="h-32 flex flex-col items-center justify-center text-white text-center px-3 bg-gradient-to-br from-brand-600 to-brand-800">
+        <i class="ti ti-book text-2xl opacity-60 mb-1"></i>
+        <span class="text-[10px] opacity-80">{{ book.ISBN or 'E-Book' }}</span>
+      </div>
+
+      <!-- Card Details -->
+      <div class="p-3">
+        <p class="text-xs font-medium text-gray-800 leading-snug mb-0.5 truncate">{{ book.Title }}</p>
+        <p class="text-[10px] text-gray-400 mb-2 truncate">{{ book.Author or 'Unknown Author' }}</p>
+        <div class="flex items-center justify-between">
+          <span class="text-[9px] bg-blue-50 text-brand-600 font-semibold px-2 py-0.5 rounded-full">PDF</span>
+          <span class="w-6 h-6 rounded-md bg-brand-600 flex items-center justify-center hover:bg-brand-700 transition-colors">
+            <i class="ti ti-download text-white text-xs"></i>
+          </span>
+        </div>
+      </div>
+    </a>
+    {% else %}
+      <div class="col-span-full py-8 text-center text-gray-400 text-sm">
+        No books uploaded yet.
+      </div>
+    {% endfor %}
+  </div>
+ 
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Books — GAW Learning Hub{% endblock %}
+
+{% block content %}
+<div class="flex-1 bg-gradient-to-br from-blue-50 via-gray-100 to-blue-50 p-5 md:p-7">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-5">
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900">Browse Books</h1>
+      <p class="text-sm text-gray-400 mt-0.5">{{ total_count }} books available</p>
+    </div>
+    
+    <!-- Mobile Search -->
+    <div class="sm:hidden flex items-center gap-2 bg-white border border-gray-200 rounded-full px-3 py-1.5">
+      <i class="ti ti-search text-gray-400 text-sm"></i>
+      <input type="text" id="mobileSearch" placeholder="Search…" class="bg-transparent outline-none text-sm text-gray-800 w-28"/>
+    </div>
+  </div>
+
+  <!-- Dynamic Filter Pills from MySQL Categories -->
+  <div class="flex gap-2 flex-wrap mb-6">
+    <button class="filter-pill active-pill px-3 py-1.5 rounded-full text-xs font-medium bg-brand-600 text-white transition-all" data-filter="all">
+      All
+    </button>
+    {% for category in categories %}
+    <button class="filter-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-gray-200 text-gray-600 hover:border-brand-400 transition-all" data-filter="cat-{{ category.CategoryID }}">
+      {{ category.CategoryName }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Dynamic Book Grid -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" id="bookGrid">
+    {% for book in books %}
+    <a href="{{ url_for('book_detail', book_id=book.BookID) }}"
+       class="book-card bg-white rounded-xl overflow-hidden border border-black/5 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 block"
+       data-cat="cat-{{ book.CategoryID }}"
+       data-title="{{ book.Title | lower }}"
+       data-author="{{ book.Author | lower if book.Author else '' }}">
+      
+      <!-- Card Cover Header -->
+      <div class="h-32 flex flex-col items-center justify-center text-white text-center px-3 bg-gradient-to-br from-brand-600 to-brand-800">
+        <i class="ti ti-book text-2xl opacity-60 mb-1"></i>
+        <span class="text-[10px] opacity-80 uppercase tracking-wider">{{ book.category.CategoryName if book.category else 'General' }}</span>
+      </div>
+
+      <!-- Card Details -->
+      <div class="p-3">
+        <p class="text-xs font-medium text-gray-800 leading-snug mb-0.5 truncate">{{ book.Title }}</p>
+        <p class="text-[10px] text-gray-400 mb-2 truncate">{{ book.Author or 'Unknown Author' }}</p>
+        
+        <div class="flex items-center justify-between">
+          <span class="text-[9px] bg-blue-50 text-brand-600 font-semibold px-2 py-0.5 rounded-full truncate max-w-[80px]">
+            {{ book.category.CategoryName if book.category else 'PDF' }}
+          </span>
+          <span class="w-6 h-6 rounded-md bg-brand-600 flex items-center justify-center hover:bg-brand-700 transition-colors">
+            <i class="ti ti-download text-white text-xs"></i>
+          </span>
+        </div>
+      </div>
+    </a>
+    {% else %}
+    <div class="col-span-full py-12 text-center text-gray-400 text-sm">
+      <i class="ti ti-books text-3xl mb-2 block opacity-50"></i>
+      No books found matching your criteria.
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Client-side Category Filter & Search JavaScript -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const pills = document.querySelectorAll('.filter-pill');
+    const cards = document.querySelectorAll('#bookGrid .book-card');
+    let currentFilter = 'all';
+
+    pills.forEach(pill => {
+      pill.addEventListener('click', function () {
+        pills.forEach(p => {
+          p.classList.remove('active-pill', 'bg-brand-600', 'text-white');
+          p.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+        });
+
+        this.classList.add('active-pill', 'bg-brand-600', 'text-white');
+        this.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+
+        currentFilter = this.dataset.filter;
+        filterCards();
+      });
+    });
+
+    function filterCards() {
+      cards.forEach(card => {
+        const matchesCategory = (currentFilter === 'all' || card.dataset.cat === currentFilter);
+        card.style.display = matchesCategory ? 'block' : 'none';
+      });
+    }
+  });
+</script>
+{% endblock %}

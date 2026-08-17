@@ -1,0 +1,3 @@
+body { margin: 0; padding: 0; background-image: url('../img/page-turner.svg'); background-size: cover; background-position: center; font-family: 'Inter', sans-serif; }
+header {  padding: 1rem; }
+main { padding: 2rem; }

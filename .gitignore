@@ -1,0 +1,23 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Environment Variables & Secrets (CRITICAL)
+.env
+.env.*
+
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Database Files (Local SQLite/Migrations Cache if any)
+*.db
+*.sqlite3
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
