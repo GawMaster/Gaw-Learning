@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}GAW Learning Hub{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -23,24 +24,28 @@
     }
   </script>
 
+  <!-- Google Fonts & Tabler Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  
   {% block auth_content %}{% endblock %}
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col pt-14">
+<body class="bg-gray-50 min-h-screen flex flex-col pt-14 text-gray-800">
    
+  <!-- Navigation Header -->
   <header>
-    <nav class="bg-brand-600 flex items-center justify-between px-4 md:px-6 h-14 fixed top-0 left-0 right-0 z-30">
+    <nav class="bg-brand-600 flex items-center justify-between px-4 md:px-6 h-14 fixed top-0 left-0 right-0 z-30 shadow-sm">
+      
+      <!-- Brand & Desktop Links -->
       <div class="flex items-center gap-4 md:gap-8">
-        <button id="sidebarToggle" class="md:hidden text-white/80 hover:text-white" aria-label="Toggle sidebar">
-          <i class="ti ti-menu-2 text-xl"></i>
-        </button>
-        <a href="{{ url_for('index') }}" class="flex items-center space-x-2 text-white font-bold text-xl tracking-wide">
-          <img src="{{ url_for('static', filename='img/Gaw_Logo.png') }}" alt="Gaw Learning" class="h-20 w-auto object-contain">
+        <a href="{{ url_for('index') }}" class="flex items-center space-x-2 text-white font-bold text-xl tracking-wide shrink-0">
+          <img src="{{ url_for('static', filename='img/Gaw_Logo.png') }}" alt="Gaw Learning" class="h-9 w-auto object-contain">
         </a>
-
         
+        <!-- Desktop Nav Items -->
+        {% if session.get('role') in ['student', 'admin'] %}
         <div class="hidden md:flex items-center gap-6">
           <a href="{{ url_for('index') }}"
              class="nav-link text-sm transition-colors {% if request.endpoint == 'index' %}text-white font-semibold border-b-2 border-white pb-0.5{% else %}text-white/75 hover:text-white{% endif %}">
@@ -59,51 +64,164 @@
           </a>
           {% endif %}
         </div>
+        {% endif %}
       </div>
 
+      <!-- Search & Controls -->
       <div class="flex items-center gap-3">
-        <!-- Global Search Input -->
-        <div class="hidden sm:flex items-center gap-2 bg-white/20 border border-white/25 rounded-full px-3 py-1.5 w-44 md:w-56">
-          <i class="ti ti-search text-white/60 text-sm"></i>
-          <input id="globalSearch" type="text" placeholder="Search books…"
-            class="bg-transparent border-none outline-none text-white text-sm placeholder-white/50 w-full font-sans"/>
-        </div>
         
-        <button class="sm:hidden text-white/80 hover:text-white" aria-label="Search">
+        <!-- Global Search Bar -->
+        {% if session.get('role') in ['student', 'admin'] %}
+        <form action="{{ url_for('books') }}" method="GET" class="hidden sm:flex items-center gap-2 bg-white/20 border border-white/25 rounded-full px-3 py-1.5 w-44 md:w-56 focus-within:bg-white/30 transition-all">
+          <i class="ti ti-search text-white/70 text-sm"></i>
+          <input name="q" value="{{ request.args.get('q', '') }}" type="text" placeholder="Search books…"
+                 class="bg-transparent border-none outline-none text-white text-sm placeholder-white/60 w-full font-sans"/>
+        </form>
+
+        <!-- Mobile Search Toggle Button -->
+        <button id="mobileSearchBtn" class="sm:hidden text-white/80 hover:text-white p-1" aria-label="Toggle search">
           <i class="ti ti-search text-xl"></i>
         </button>
 
-        <!-- User Dropdown -->
+        
+        <!-- Mobile Menu Toggle Button -->
+        <button id="sidebarToggle" class="md:hidden text-white/80 hover:text-white p-1" aria-label="Toggle menu">
+          <i class="ti ti-menu-2 text-xl"></i>
+        </button>
+        {% endif %}
+
+        <!-- User Dropdown Menu -->
+        {% if session.get('user_id') %}
         <div class="relative group">
-          <div class="w-9 h-9 rounded-full bg-white/25 border-2 border-white/40 flex items-center justify-center text-xs font-semibold text-white cursor-pointer select-none">
+          <button class="w-9 h-9 rounded-full bg-white/25 border-2 border-white/40 flex items-center justify-center text-xs font-semibold text-white cursor-pointer select-none focus:outline-none">
             {{ session.get('user_name', 'U')[:1]|upper }}
-          </div>
+          </button>
           
           <div class="absolute right-0 top-11 w-48 bg-white rounded-xl shadow-xl border border-gray-100 py-1.5 hidden group-hover:block z-50">
             <div class="px-3 py-1.5 text-xs text-gray-500 border-b border-gray-100 mb-1 truncate">
               Signed in as <br><strong class="text-gray-800">{{ session.get('user_name', 'Student') }}</strong>
             </div>
             
-            <a href="#" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
-              <i class="ti ti-user text-sm"></i> Profile
+            <a href="#" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+              <i class="ti ti-user text-base text-gray-500"></i> Profile
             </a>
             
-            <a href="{{ url_for('logout') }}" class="flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-50">
-              <i class="ti ti-logout text-sm"></i> Logout
+            <a href="{{ url_for('logout') }}" class="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors">
+              <i class="ti ti-logout text-base text-red-500"></i> Logout
             </a>
           </div>
         </div>
+       
+        {% endif %}
+
       </div>
     </nav>
+
+    <!-- Mobile Expandable Search Drawer -->
+    <div id="mobileSearchDrawer" class="hidden sm:hidden bg-brand-700 px-4 py-2 border-b border-brand-800">
+      <form action="{{ url_for('books') }}" method="GET" class="flex items-center gap-2 bg-white/20 rounded-lg px-3 py-1.5">
+        <i class="ti ti-search text-white/70 text-sm"></i>
+        <input name="q" value="{{ request.args.get('q', '') }}" type="text" placeholder="Search books…"
+               class="bg-transparent border-none outline-none text-white text-sm placeholder-white/60 w-full font-sans"/>
+      </form>
+    </div>
   </header>
 
+  <!-- Mobile Sidebar / Drawer -->
+  {% if session.get('role') in ['student', 'admin'] %}
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden"></div>
+  
+  <aside id="sidebarDrawer" class="fixed top-0 right-0 h-full w-64 bg-white z-50 transform translate-x-full transition-transform duration-300 md:hidden flex flex-col justify-between p-6 shadow-2xl">
+    <div>
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-gray-100">
+        <span class="text-lg font-bold text-gray-800">Navigation</span>
+        <button id="sidebarClose" class="text-gray-400 hover:text-gray-600 p-1" aria-label="Close sidebar">
+          <i class="ti ti-x text-xl"></i>
+        </button>
+      </div>
+
+      <nav class="flex flex-col gap-2">
+        <a href="{{ url_for('index') }}"
+           class="px-3 py-2 rounded-lg text-sm transition-colors {% if request.endpoint == 'index' %}bg-brand-50 text-brand-600 font-semibold{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+          <i class="ti ti-home mr-2 text-base"></i> Home
+        </a>
+
+        <a href="{{ url_for('books') }}"
+           class="px-3 py-2 rounded-lg text-sm transition-colors {% if request.endpoint in ['books','book_detail'] %}bg-brand-50 text-brand-600 font-semibold{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+          <i class="ti ti-books mr-2 text-base"></i> Books
+        </a>
+
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin_panel') }}"
+           class="px-3 py-2 rounded-lg text-sm transition-colors {% if request.endpoint == 'admin_panel' %}bg-brand-50 text-brand-600 font-semibold{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+          <i class="ti ti-dashboard mr-2 text-base"></i> Admin Panel
+        </a>
+        {% endif %}
+      </nav>
+    </div>
+
+    {% if session.get('user_id') %}
+    <div class="border-t border-gray-100 pt-4">
+      <div class="mb-3 text-xs text-gray-500">
+        Signed in as <strong class="text-gray-800 block truncate">{{ session.get('user_name', 'Student') }}</strong>
+      </div>
+      <a href="{{ url_for('logout') }}" class="flex items-center justify-center gap-2 w-full py-2 bg-red-50 text-red-600 hover:bg-red-100 font-medium rounded-lg text-sm transition-colors">
+        <i class="ti ti-logout text-base"></i> Logout
+      </a>
+    </div>
+    {% endif %}
+  </aside>
+  {% endif %}
+
+  <!-- Flash Messages & Main Content -->
   <main class="flex-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+          {% for category, message in messages %}
+            <div class="p-4 mb-3 text-sm rounded-lg flex items-center justify-between {% if category == 'error' %}bg-red-50 text-red-700 border border-red-200{% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
+              <span>{{ message }}</span>
+              <button onclick="this.parentElement.remove()" class="text-xs opacity-60 hover:opacity-100">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-400">
-    <p>&copy; GAW Learning Hub</p>
+  <!-- Footer -->
+  <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-400 mt-8">
+    <p>&copy; GAW Learning Hub. All rights reserved.</p>
   </footer>
 
+  <!-- Drawer Script -->
+  <script>
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarClose = document.getElementById('sidebarClose');
+    const sidebarDrawer = document.getElementById('sidebarDrawer');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const mobileSearchBtn = document.getElementById('mobileSearchBtn');
+    const mobileSearchDrawer = document.getElementById('mobileSearchDrawer');
+
+    function openSidebar() {
+      sidebarDrawer?.classList.remove('translate-x-full');
+      sidebarBackdrop?.classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      sidebarDrawer?.classList.add('translate-x-full');
+      sidebarBackdrop?.classList.add('hidden');
+    }
+
+    sidebarToggle?.addEventListener('click', openSidebar);
+    sidebarClose?.addEventListener('click', closeSidebar);
+    sidebarBackdrop?.addEventListener('click', closeSidebar);
+
+    mobileSearchBtn?.addEventListener('click', () => {
+      mobileSearchDrawer?.classList.toggle('hidden');
+    });
+  </script>
 </body>
 </html>
