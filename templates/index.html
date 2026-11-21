@@ -2,12 +2,12 @@
 {% block title %}Home — GAW Learning{% endblock %}
 
 {% block content %}
-<div class="flex-1 bg-gradient-to-br from-blue-50 via-gray-100 to-blue-50 p-5 md:p-7">
+<div class="flex-1 bg-white/40 backdrop-blur-lg border border-white/20 rounded-2xl shadow-lg p-5 md:p-7">
   
   <!-- Greeting -->
   <div class="mb-7">
-    <h1 class="text-2xl font-semibold text-gray-900">Hello, {{ session.get('user_name', 'Student') }}</h1>
-    <p class="text-sm text-gray-400 mt-1">Here's what's in your learning hub today</p>
+    <h1 class="text-2xl font-semibold text-gray-900">Welcome to Gaw Learning, {{ session.get('user_name', 'Student') }}!</h1>
+    <p class="text-sm text-black-400 mt-1">Here's what's in your learning hub today</p>
   </div>
  
   <!-- Dynamic Stats from Backend -->
@@ -26,14 +26,6 @@
         <i class="ti ti-download text-brand-500 text-lg"></i>
       </div>
       <div class="text-2xl font-bold text-gray-800">{{ total_downloads if total_downloads is defined else 0 }}</div>
-    </div>
-
-    <div class="bg-white rounded-xl p-4 border border-black/5 shadow-sm">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-xs text-gray-400 font-medium uppercase tracking-wide">New</span>
-        <i class="ti ti-sparkles text-brand-500 text-lg"></i>
-      </div>
-      <div class="text-2xl font-bold text-gray-800">{{ recent_books|length if recent_books else 0 }}</div>
     </div>
 
     <div class="bg-white rounded-xl p-4 border border-black/5 shadow-sm">

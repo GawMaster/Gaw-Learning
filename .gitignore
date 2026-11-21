@@ -1,25 +1,31 @@
-# Virtual Environment
+# Environment variables & Security
+.env
+*.pem
+*.key
+*.cert
+
+# Python & Virtual Environments
 venv/
 .venv/
 env/
-
-# Environment Variables & Secrets (CRITICAL)
-.env
-.env.*
-
-# Python Bytecode & Cache
 __pycache__/
 *.py[cod]
 *$py.class
+.uv/
 .pytest_cache/
 
-# Database Files (Local SQLite/Migrations Cache if any)
-*.db
-*.sqlite3
+# App Storage & Data (Keep directories tracked via .gitkeep, ignore content)
+uploads/*
+!uploads/.gitkeep
+uploads/books/*
+!uploads/books/.gitkeep
+uploads/covers/*
+!uploads/covers/.gitkeep
+chroma_db/*
+!chroma_db/.gitkeep
 
-# IDE & OS Files
-.vscode/
+# IDE & OS Specific Files
 .idea/
-.DS_Storeca.pem
-ca.pem
-
+.vscode/
+.DS_Store
+*.log

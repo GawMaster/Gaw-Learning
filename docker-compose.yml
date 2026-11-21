@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # 1. Local MySQL Database Container
+  db:
+    image: mysql:8.0
+    container_name: flask-mysql-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: mysecretpassword
+      MYSQL_DATABASE: my_local_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./gawlearning.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  # 2. Vector Database Container for RAG
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: flask-chromadb
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+
+  # 3. Local LLM & Embeddings Container
+  ollama:
+    image: ollama/ollama:latest
+    container_name: flask-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # 4. Automate Model Downloads (Runs once on compose up)
+  ollama-pull-models:
+    image: ollama/ollama:latest
+    container_name: flask-ollama-pull
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: [ "sh", "-c", "ollama pull llama3.2 && ollama pull nomic-embed-text" ]
+    depends_on:
+      - ollama
+
+  # 5. Flask Application Container
+  web:
+    build: .
+    container_name: flask-web-app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      - FLASK_ENV=development
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=mysecretpassword
+      - DB_NAME=my_local_db
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+    depends_on:
+      - db
+      - chromadb
+      - ollama
+      - ollama-pull-models
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  mysql_data:
+  chroma_data:
+  ollama_data:

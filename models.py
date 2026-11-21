@@ -18,9 +18,9 @@ class Student(db.Model):
     Created_at = db.Column(db.DateTime, default=datetime.utcnow)
     Updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # Relationships
-    downloads = db.relationship('BookDownload', backref='student', lazy=True)
-    chat_sessions = db.relationship('ChatSession', backref='student', lazy=True)
+    # Relationships with automatic cascade deletion
+    downloads = db.relationship('BookDownload', backref='student', lazy=True, cascade="all, delete-orphan")
+    chat_sessions = db.relationship('ChatSession', backref='student', lazy=True, cascade="all, delete-orphan")
 
 
 class ChatSession(db.Model):
@@ -32,10 +32,8 @@ class ChatSession(db.Model):
     Started_at = db.Column(db.DateTime, default=datetime.utcnow)
     Ended_at = db.Column(db.DateTime, nullable=True)
 
-    # Relationships
-    messages = db.relationship('ChatMessage', backref='session', lazy=True)
-
-
+    messages = db.relationship('ChatMessage', backref='session', lazy=True, cascade="all, delete-orphan")
+    
 class ChatMessage(db.Model):
     __tablename__ = 'Chat_Message'
 

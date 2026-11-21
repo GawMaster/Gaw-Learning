@@ -1,13 +1,27 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session, flash, current_app
-from config import Config
-import boto3
+import os
+import uuid
+from datetime import datetime, timezone
 from functools import wraps
-from models import db, Student, Book, ChatSession, ChatMessage, BookDownload, VectorChunk, Category, BookCategory
+
+import boto3
+from botocore.exceptions import ClientError
+from flask import (
+    Flask, render_template, request, jsonify, redirect, url_for, 
+    session, flash, current_app, send_from_directory
+)
+from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from datetime import datetime, timezone
-from flask_migrate import Migrate
-import uuid
+
+from config import Config
+from models import (
+    db, Student, Book, ChatSession, ChatMessage, 
+    BookDownload, VectorChunk, Category, BookCategory
+)
+
+# Import RAG Service Module
+from rag_indexer import index_book_to_rag, delete_book_from_rag, process_rag_chat
+
 
 def create_app():
     app = Flask(__name__, static_folder='static', template_folder='templates')
@@ -15,20 +29,57 @@ def create_app():
 
     # Initialize imported extension instances with the app
     db.init_app(app)
-    migrate = Migrate(app, db)  # Bind Flask-Migrate using the imported 'db'
+    migrate = Migrate(app, db)
 
-    # Initialize S3 Client using App Configuration
-    s3_client = boto3.client(
-        "s3",
-        aws_access_key_id=app.config["AWS_ACCESS_KEY_ID"],
-        aws_secret_access_key=app.config["AWS_SECRET_ACCESS_KEY"],
-        region_name=app.config["AWS_REGION"]
-    )
+    # Determine Storage Mode (S3 vs Local Fallback)
+    USE_S3 = bool(app.config.get("AWS_ACCESS_KEY_ID") and app.config.get("S3_BUCKET_NAME"))
+    UPLOAD_FOLDER = app.config.get("UPLOAD_FOLDER", os.path.join(app.root_path, "uploads"))
 
-   
+    # Ensure local upload directories exist
+    os.makedirs(os.path.join(UPLOAD_FOLDER, "books"), exist_ok=True)
+    os.makedirs(os.path.join(UPLOAD_FOLDER, "covers"), exist_ok=True)
 
-    def allowed_file(filename):
-        return "." in filename and filename.rsplit(".", 1)[1].lower() in app.config["ALLOWED_EXTENSIONS"]
+    # Conditional S3 Client Initialization
+    if USE_S3:
+        s3_client = boto3.client(
+            "s3",
+            aws_access_key_id=app.config["AWS_ACCESS_KEY_ID"],
+            aws_secret_access_key=app.config["AWS_SECRET_ACCESS_KEY"],
+            region_name=app.config.get("AWS_REGION", "us-east-1")
+        )
+    else:
+        s3_client = None
+        app.logger.info("AWS S3 credentials not found. Running with local storage fallback.")
+
+    # Storage Helper Functions
+    def save_file_to_storage(file_obj, key):
+        if USE_S3 and s3_client:
+            s3_client.upload_fileobj(
+                file_obj,
+                app.config["S3_BUCKET_NAME"],
+                key,
+                ExtraArgs={"ContentType": file_obj.content_type}
+            )
+        else:
+            destination = os.path.join(UPLOAD_FOLDER, key)
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            file_obj.save(destination)
+
+    def delete_file_from_storage(key):
+        if not key:
+            return
+        if USE_S3 and s3_client:
+            try:
+                s3_client.delete_object(Bucket=app.config["S3_BUCKET_NAME"], Key=key)
+            except Exception as e:
+                app.logger.warning(f"Failed to delete S3 file {key}: {e}")
+        else:
+            file_path = os.path.join(UPLOAD_FOLDER, key)
+            if os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                except Exception as e:
+                    app.logger.warning(f"Failed to delete local file {file_path}: {e}")
 
     ALLOWED_EXTENSIONS = {'pdf', 'epub', 'txt'}
     ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
@@ -38,49 +89,32 @@ def create_app():
 
     def allowed_image(filename):
         return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
-    
-    def generate_presigned_url(s3_key, expiration=3600):
-        """Generates a temporary presigned URL for an S3 object."""
-        if not s3_key:
-            return None
-        try:
-            return s3_client.generate_presigned_url(
-                "get_object",
-                Params={
-                    "Bucket": current_app.config["S3_BUCKET_NAME"],
-                    "Key": s3_key
-                },
-                ExpiresIn=expiration
-            )
-        except ClientError as e:
-            current_app.logger.error(f"S3 presigned URL error for {s3_key}: {e}")
-            return None
+
+    # Local file serving route for fallback mode
+    @app.route('/uploads/<path:filename>')
+    def uploaded_file(filename):
+        return send_from_directory(UPLOAD_FOLDER, filename)
 
     @app.template_filter('s3_url')
     def s3_url_filter(s3_key, expiration=3600):
         if not s3_key:
             return ''
-        
-        # If key is already a full HTTPS URL
         if str(s3_key).startswith(('http://', 'https://')):
             return s3_key
 
-        try:
-            # Pull the actual bucket name from Flask configuration
-            bucket_name = current_app.config.get("S3_BUCKET_NAME")
-            
-            url = s3_client.generate_presigned_url(
-                'get_object',
-                Params={
-                    'Bucket': bucket_name,  # Uses your real bucket name
-                    'Key': s3_key
-                },
-                ExpiresIn=expiration
-            )
-            return url
-        except Exception as e:
-            current_app.logger.error(f"Error generating presigned URL for {s3_key}: {e}")
-            return ''
+        if USE_S3 and s3_client:
+            try:
+                bucket_name = current_app.config.get("S3_BUCKET_NAME")
+                return s3_client.generate_presigned_url(
+                    'get_object',
+                    Params={'Bucket': bucket_name, 'Key': s3_key},
+                    ExpiresIn=expiration
+                )
+            except Exception as e:
+                current_app.logger.error(f"Error generating presigned URL for {s3_key}: {e}")
+                return ''
+        else:
+            return url_for('uploaded_file', filename=s3_key)
 
     @app.context_processor
     def inject_now():
@@ -106,7 +140,42 @@ def create_app():
             return f(*args, **kwargs)
         return decorated
 
-   # ── Public & Core Routes ───────────────────────────────────────────────────
+    # ── AI Chatbot API Endpoints ──────────────────────────────────────────────
+
+    @app.route("/api/chat", methods=["POST"])
+    @login_required
+    def chat_api():
+        """Handles chat messages from the right-sidebar AI Chatbot UI."""
+        data = request.json or {}
+        user_message = data.get("message", "").strip()
+        session_id = data.get("session_id", session.get("user_id"))
+
+        if not user_message:
+            return jsonify({"error": "Message is required."}), 400
+
+        try:
+            reply = process_rag_chat(
+                student_id=session["user_id"],
+                session_id=session_id,
+                user_message=user_message
+            )
+            return jsonify({"reply": reply, "session_id": session_id})
+        except Exception as e:
+            app.logger.error(f"Chat API Error: {e}")
+            return jsonify({"error": "Failed to process chat query."}), 500
+
+    @app.route("/api/chat/history/<int:session_id>", methods=["GET"])
+    @login_required
+    def chat_history_api(session_id):
+        """Loads message history when restoring the chat sidebar."""
+        messages = ChatMessage.query.filter_by(SessionID=session_id).order_by(ChatMessage.timestamp.asc()).all()
+        history = [
+            {"role": msg.Role, "content": msg.Content, "time": msg.timestamp.strftime("%H:%M")}
+            for msg in messages
+        ]
+        return jsonify({"history": history})
+
+    # ── Public & Core Routes ───────────────────────────────────────────────────
 
     @app.route("/")
     @login_required
@@ -114,8 +183,6 @@ def create_app():
         total_books = Book.query.count()
         total_downloads = BookDownload.query.count()
         total_categories = Category.query.count()
-        
-        # Matches the 'uploaded_at' column in your MySQL schema
         recent_books = Book.query.order_by(Book.uploaded_at.desc()).limit(5).all()
 
         return render_template(
@@ -155,38 +222,42 @@ def create_app():
     @app.route("/books/download/<int:book_id>")
     @login_required
     def download_book(book_id):
-        """Generates a secure temporary presigned URL for downloading S3 files."""
         book = Book.query.get_or_404(book_id)
 
         try:
-            # Determine clean download filename and file extension
             download_name = f"{secure_filename(book.Title)}.{book.file_type or 'pdf'}"
 
-            # Generate temporary download link (valid for 15 minutes)
-            presigned_url = s3_client.generate_presigned_url(
-                "get_object",
-                Params={
-                    "Bucket": app.config["S3_BUCKET_NAME"],
-                    "Key": book.file_path,
-                    "ResponseContentDisposition": f'attachment; filename="{download_name}"'
-                },
-                ExpiresIn=900
-            )
-
-            # Record download metric in MySQL
+            # Log download record
             download_log = BookDownload(
                 StudentID=session["user_id"],
                 BookID=book.BookID,
-                DownloadedAt=datetime.now(timezone.utc)
+                Downloaded_at=datetime.now(timezone.utc)
             )
             db.session.add(download_log)
             db.session.commit()
 
-            return redirect(presigned_url)
+            if USE_S3 and s3_client:
+                presigned_url = s3_client.generate_presigned_url(
+                    "get_object",
+                    Params={
+                        "Bucket": app.config["S3_BUCKET_NAME"],
+                        "Key": book.file_path,
+                        "ResponseContentDisposition": f'attachment; filename="{download_name}"'
+                    },
+                    ExpiresIn=900
+                )
+                return redirect(presigned_url)
+            else:
+                return send_from_directory(
+                    UPLOAD_FOLDER,
+                    book.file_path,
+                    as_attachment=True,
+                    download_name=download_name
+                )
 
         except Exception as e:
             db.session.rollback()
-            app.logger.error(f"Error generating download presigned URL: {e}")
+            app.logger.error(f"Error downloading file {book.file_path}: {e}")
             flash("Unable to download the file right now. Please try again later.", "error")
             return redirect(url_for("book_detail", book_id=book_id))
 
@@ -311,16 +382,21 @@ def create_app():
     @app.route("/admin/delete_student/<int:student_id>", methods=["POST"])
     @admin_required
     def delete_student(student_id):
-        """Deletes a student account. Prevents admins from self-deleting."""
         if student_id == session.get("user_id"):
             flash("You cannot delete your own admin account.", "error")
             return redirect(url_for("admin_panel"))
 
         student = Student.query.get_or_404(student_id)
-        db.session.delete(student)
-        db.session.commit()
-        
-        flash("Student account deleted successfully.", "success")
+
+        try:
+            db.session.delete(student)
+            db.session.commit()
+            flash("Student account deleted successfully.", "success")
+        except Exception as e:
+            db.session.rollback()
+            app.logger.error(f"Delete student failed: {e}")
+            flash(f"Error removing student account: {str(e)}", "error")
+
         return redirect(url_for("admin_panel"))
 
    # ── Admin Book Management (Create, Edit, Delete) ────────────────────────────
@@ -349,12 +425,10 @@ def create_app():
                 flash("Invalid file format. Allowed types: PDF, EPUB, TXT.", "error")
                 return redirect(url_for("create_book"))
 
-            # Process main document upload
             ext = file.filename.rsplit(".", 1)[1].lower()
             clean_filename = secure_filename(file.filename)
             s3_key = f"books/{uuid.uuid4().hex}_{clean_filename}"
 
-            # Process optional cover image upload
             cover_s3_key = None
             if cover and cover.filename != "":
                 if not allowed_image(cover.filename):
@@ -365,22 +439,10 @@ def create_app():
                 cover_s3_key = f"covers/{uuid.uuid4().hex}_{clean_cover}"
 
             try:
-                # 1. Upload main document to S3
-                s3_client.upload_fileobj(
-                    file,
-                    app.config["S3_BUCKET_NAME"],
-                    s3_key,
-                    ExtraArgs={"ContentType": file.content_type}
-                )
+                save_file_to_storage(file, s3_key)
 
-                # 2. Upload cover image to S3 if provided
                 if cover_s3_key:
-                    s3_client.upload_fileobj(
-                        cover,
-                        app.config["S3_BUCKET_NAME"],
-                        cover_s3_key,
-                        ExtraArgs={"ContentType": cover.content_type}
-                    )
+                    save_file_to_storage(cover, cover_s3_key)
 
                 new_book = Book(
                     Title=title,
@@ -388,13 +450,19 @@ def create_app():
                     ISBN=isbn if isbn else None,
                     Description=description if description else None,
                     file_path=s3_key,
-                    cover_image=cover_s3_key,  # Column matches schema
+                    cover_image=cover_s3_key,
                     file_type=ext,
                     is_indexed=False
                 )
                 
                 db.session.add(new_book)
                 db.session.commit()
+
+                # Trigger RAG Ingestion (safely handles local vs S3)
+                try:
+                    index_book_to_rag(new_book, s3_client, app.config.get("S3_BUCKET_NAME"))
+                except Exception as rag_err:
+                    app.logger.warning(f"RAG indexing warning: {rag_err}")
 
                 flash("Book created and uploaded successfully!", "success")
                 return redirect(url_for("admin_panel"))
@@ -406,11 +474,9 @@ def create_app():
 
         return render_template("create_book.html")
 
-
     @app.route("/admin/edit_book/<int:book_id>", methods=["GET", "POST"])
     @admin_required
     def edit_book(book_id):
-        """Updates book metadata and optionally replaces document file and cover image on AWS S3."""
         book = Book.query.get_or_404(book_id)
 
         if request.method == "POST":
@@ -432,7 +498,6 @@ def create_app():
             book.Description = description if description else None
 
             try:
-                # Handle document file replacement
                 if file and file.filename != "":
                     if not allowed_file(file.filename):
                         flash("Invalid replacement document format.", "error")
@@ -442,29 +507,21 @@ def create_app():
                     clean_filename = secure_filename(file.filename)
                     new_s3_key = f"books/{uuid.uuid4().hex}_{clean_filename}"
 
-                    # Upload new file
-                    s3_client.upload_fileobj(
-                        file,
-                        app.config["S3_BUCKET_NAME"],
-                        new_s3_key,
-                        ExtraArgs={"ContentType": file.content_type}
-                    )
+                    save_file_to_storage(file, new_s3_key)
+                    delete_file_from_storage(book.file_path)
 
-                    # Delete old file from S3
-                    if book.file_path:
-                        try:
-                            s3_client.delete_object(
-                                Bucket=app.config["S3_BUCKET_NAME"],
-                                Key=book.file_path
-                            )
-                        except Exception as delete_err:
-                            app.logger.warning(f"Could not delete old S3 file {book.file_path}: {delete_err}")
+                    delete_book_from_rag(book.BookID)
 
                     book.file_path = new_s3_key
                     book.file_type = ext
-                    book.is_indexed = False  # Reset index flag so RAG re-indexes the new document
+                    book.is_indexed = False
 
-                # Handle cover image replacement
+                    db.session.commit()
+                    try:
+                        index_book_to_rag(book, s3_client, app.config.get("S3_BUCKET_NAME"))
+                    except Exception as rag_err:
+                        app.logger.warning(f"RAG re-indexing warning: {rag_err}")
+
                 if cover and cover.filename != "":
                     if not allowed_image(cover.filename):
                         flash("Invalid replacement image format.", "error")
@@ -473,23 +530,8 @@ def create_app():
                     clean_cover = secure_filename(cover.filename)
                     new_cover_key = f"covers/{uuid.uuid4().hex}_{clean_cover}"
 
-                    # Upload new cover
-                    s3_client.upload_fileobj(
-                        cover,
-                        app.config["S3_BUCKET_NAME"],
-                        new_cover_key,
-                        ExtraArgs={"ContentType": cover.content_type}
-                    )
-
-                    # Delete old cover from S3
-                    if book.cover_image:
-                        try:
-                            s3_client.delete_object(
-                                Bucket=app.config["S3_BUCKET_NAME"],
-                                Key=book.cover_image
-                            )
-                        except Exception as delete_err:
-                            app.logger.warning(f"Could not delete old cover S3 file {book.cover_image}: {delete_err}")
+                    save_file_to_storage(cover, new_cover_key)
+                    delete_file_from_storage(book.cover_image)
 
                     book.cover_image = new_cover_key
 
@@ -499,50 +541,33 @@ def create_app():
 
             except Exception as e:
                 db.session.rollback()
-                flash(f"Failed to update book on S3: {str(e)}", "error")
+                flash(f"Failed to update book: {str(e)}", "error")
                 return redirect(url_for("edit_book", book_id=book_id))
 
         return render_template("edit_book.html", book=book)
 
-
     @app.route("/admin/delete_book/<int:book_id>", methods=["POST"])
     @admin_required
     def delete_book(book_id):
-        """Removes book metadata from MySQL and deletes document and cover image from AWS S3."""
         book = Book.query.get_or_404(book_id)
 
         try:
-            # 1. Delete document object from AWS S3
-            if book.file_path:
-                try:
-                    s3_client.delete_object(
-                        Bucket=app.config["S3_BUCKET_NAME"],
-                        Key=book.file_path
-                    )
-                except Exception as e:
-                    app.logger.warning(f"Failed to delete document from S3: {e}")
+            delete_file_from_storage(book.file_path)
+            delete_file_from_storage(book.cover_image)
 
-            # 2. Delete cover image object from AWS S3
-            if book.cover_image:
-                try:
-                    s3_client.delete_object(
-                        Bucket=app.config["S3_BUCKET_NAME"],
-                        Key=book.cover_image
-                    )
-                except Exception as e:
-                    app.logger.warning(f"Failed to delete cover image from S3: {e}")
+            delete_book_from_rag(book.BookID)
 
-            # 3. Remove DB record
             db.session.delete(book)
             db.session.commit()
             
-            flash("Book and associated S3 files deleted successfully.", "success")
+            flash("Book, storage files, and AI vector indexes deleted successfully.", "success")
         except Exception as e:
             db.session.rollback()
             app.logger.error(f"Delete failed: {e}")
             flash(f"Error removing book: {str(e)}", "error")
 
         return redirect(url_for("admin_panel"))
+
     return app
 
 
