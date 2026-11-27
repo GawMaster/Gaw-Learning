@@ -21,8 +21,6 @@ uploads/books/*
 !uploads/books/.gitkeep
 uploads/covers/*
 !uploads/covers/.gitkeep
-chroma_db/*
-!chroma_db/.gitkeep
 
 # IDE & OS Specific Files
 .idea/

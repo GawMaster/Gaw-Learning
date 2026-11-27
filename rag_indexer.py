@@ -13,22 +13,18 @@ from langchain_ollama import OllamaEmbeddings, ChatOllama
 from models import db, VectorChunk, Book, ChatSession, ChatMessage, Student
 
 # ----------------------------------------------------------------------
-# Services Connection Setup (Local & Dockerized Fallback)
+# Services Connection Setup
 # ----------------------------------------------------------------------
 embeddings = OllamaEmbeddings(
     model="nomic-embed-text",
-    base_url="http://localhost:11434"
+    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 )
 
-# Connect to ChromaDB: Try HTTP container first, fallback to local persistent disk directory
-CHROMA_DATA_DIR = os.path.join(os.path.abspath(os.path.dirname(__file__)), "chromadb")
+# Connect directly to standalone ChromaDB container
+CHROMA_HOST = os.getenv("CHROMA_HOST", "chromadb")
+CHROMA_PORT = int(os.getenv("CHROMA_PORT", 8000))
 
-try:
-    chroma_client = chromadb.HttpClient(host="localhost", port=8000)
-    chroma_client.heartbeat()
-except Exception:
-    # Embedded local disk persistent storage if no standalone Chroma container is running
-    chroma_client = chromadb.PersistentClient(path=CHROMA_DATA_DIR)
+chroma_client = chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)
 
 vector_store = Chroma(
     client=chroma_client,
@@ -38,7 +34,7 @@ vector_store = Chroma(
 
 llm = ChatOllama(
     model="llama3.2",
-    base_url="http://localhost:11434",
+    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
     temperature=0
 )
 

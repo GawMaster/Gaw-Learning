@@ -59,7 +59,7 @@ class Book(db.Model):
     
     # Storage Fields (S3 Keys instead of local paths)
     file_path = db.Column(db.String(512), nullable=False)     # S3 object key (e.g., 'books/uuid_filename.pdf')
-    file_type = db.Column(db.String(10))                     # 'pdf', 'epub', 'txt'
+    file_type = db.Column(db.String(10))                     # 'pdf
     cover_image = db.Column(db.String(512))                   # S3 key or URL for cover
     
     # RAG Status Tracking

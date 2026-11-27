@@ -117,7 +117,7 @@ def create_app():
                 except Exception as e:
                     app.logger.warning(f"Failed to delete local file {file_path}: {e}")
 
-    ALLOWED_EXTENSIONS = {'pdf', 'epub', 'txt'}
+    ALLOWED_EXTENSIONS = {'pdf'}
     ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
     def allowed_file(filename):
@@ -465,7 +465,7 @@ def create_app():
                 return redirect(url_for("create_book"))
 
             if not allowed_file(file.filename):
-                flash("Invalid file format. Allowed types: PDF, EPUB, TXT.", "error")
+                flash("Invalid file format. Allowed types: PDF.", "error")
                 return redirect(url_for("create_book"))
 
             ext = file.filename.rsplit(".", 1)[1].lower()
