@@ -16,26 +16,26 @@
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 --
--- Table structure for table `Authors`
+-- Table structure for table `Categories`
 --
 
-DROP TABLE IF EXISTS `Authors`;
+DROP TABLE IF EXISTS `Categories`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `Authors` (
+CREATE TABLE `Categories` (
   `CategoryID` int NOT NULL AUTO_INCREMENT,
-  `Category` varchar(100) NOT NULL,
+  `CategoryName` varchar(100) NOT NULL,
   PRIMARY KEY (`CategoryID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `Authors`
+-- Dumping data for table `Categories`
 --
 
-LOCK TABLES `Authors` WRITE;
-/*!40000 ALTER TABLE `Authors` DISABLE KEYS */;
-/*!40000 ALTER TABLE `Authors` ENABLE KEYS */;
+LOCK TABLES `Categories` WRITE;
+/*!40000 ALTER TABLE `Categories` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Categories` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -47,11 +47,11 @@ DROP TABLE IF EXISTS `Book_Category`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `Book_Category` (
   `BookID` int NOT NULL,
-  `Category` int NOT NULL,
-  PRIMARY KEY (`BookID`,`Category`),
-  KEY `Category` (`Category`),
+  `CategoryID` int NOT NULL,
+  PRIMARY KEY (`BookID`,`CategoryID`),
+  KEY `CategoryID` (`CategoryID`),
   CONSTRAINT `Book_Category_ibfk_1` FOREIGN KEY (`BookID`) REFERENCES `Books` (`BookID`),
-  CONSTRAINT `Book_Category_ibfk_2` FOREIGN KEY (`Category`) REFERENCES `Authors` (`CategoryID`)
+  CONSTRAINT `Book_Category_ibfk_2` FOREIGN KEY (`CategoryID`) REFERENCES `Categories` (`CategoryID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

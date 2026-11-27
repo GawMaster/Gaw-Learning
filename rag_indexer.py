@@ -21,7 +21,7 @@ embeddings = OllamaEmbeddings(
 )
 
 # Connect to ChromaDB: Try HTTP container first, fallback to local persistent disk directory
-CHROMA_DATA_DIR = os.path.join(os.path.abspath(os.path.dirname(__file__)), "chroma_db")
+CHROMA_DATA_DIR = os.path.join(os.path.abspath(os.path.dirname(__file__)), "chromadb")
 
 try:
     chroma_client = chromadb.HttpClient(host="localhost", port=8000)

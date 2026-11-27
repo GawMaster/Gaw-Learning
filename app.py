@@ -23,6 +23,42 @@ from models import (
 from rag_indexer import index_book_to_rag, delete_book_from_rag, process_rag_chat
 
 
+def parse_category_names(raw_categories):
+    names = []
+    seen = set()
+    for value in (raw_categories or "").split(","):
+        name = value.strip()
+        if not name:
+            continue
+        if len(name) > 100:
+            raise ValueError("Categories must be 100 characters or fewer.")
+        normalized_name = name.casefold()
+        if normalized_name not in seen:
+            names.append(name)
+            seen.add(normalized_name)
+    return names
+
+
+def sync_book_categories(book, category_names):
+    existing_categories = {
+        category.CategoryName.strip().casefold(): category
+        for category in Category.query.all()
+    }
+    links = []
+
+    for name in category_names:
+        normalized_name = name.casefold()
+        category = existing_categories.get(normalized_name)
+        if category is None:
+            category = Category(CategoryName=name)
+            db.session.add(category)
+            db.session.flush()
+            existing_categories[normalized_name] = category
+        links.append(BookCategory(CategoryID=category.CategoryID))
+
+    book.categories = links
+
+
 def create_app():
     app = Flask(__name__, static_folder='static', template_folder='templates')
     app.config.from_object(Config)
@@ -196,12 +232,14 @@ def create_app():
     @app.route("/books")
     @login_required
     def books():
-        categories = Category.query.all()
+        categories = Category.query.order_by(Category.CategoryName.asc()).all()
         selected_category_id = request.args.get("category_id", type=int)
         
         query = Book.query
         if selected_category_id:
-            query = query.filter(Book.CategoryID == selected_category_id)
+            query = query.join(BookCategory).filter(
+                BookCategory.CategoryID == selected_category_id
+            ).distinct()
             
         books_list = query.order_by(Book.Title.asc()).all()
         
@@ -409,6 +447,11 @@ def create_app():
             author = (request.form.get("author") or "").strip()
             isbn = (request.form.get("isbn") or "").strip()
             description = (request.form.get("description") or "").strip()
+            try:
+                category_names = parse_category_names(request.form.get("categories"))
+            except ValueError as e:
+                flash(str(e), "error")
+                return redirect(url_for("create_book"))
             
             file = request.files.get("book_file")
             cover = request.files.get("cover_image")
@@ -455,6 +498,7 @@ def create_app():
                     is_indexed=False
                 )
                 
+                sync_book_categories(new_book, category_names)
                 db.session.add(new_book)
                 db.session.commit()
 
@@ -472,7 +516,8 @@ def create_app():
                 flash(f"Upload failed: {str(e)}", "error")
                 return redirect(url_for("create_book"))
 
-        return render_template("create_book.html")
+        categories = Category.query.order_by(Category.CategoryName.asc()).all()
+        return render_template("create_book.html", categories=categories)
 
     @app.route("/admin/edit_book/<int:book_id>", methods=["GET", "POST"])
     @admin_required
@@ -484,6 +529,11 @@ def create_app():
             author = (request.form.get("author") or "").strip()
             isbn = (request.form.get("isbn") or "").strip()
             description = (request.form.get("description") or "").strip()
+            try:
+                category_names = parse_category_names(request.form.get("categories"))
+            except ValueError as e:
+                flash(str(e), "error")
+                return redirect(url_for("edit_book", book_id=book_id))
             
             file = request.files.get("book_file")
             cover = request.files.get("cover_image")
@@ -498,6 +548,8 @@ def create_app():
             book.Description = description if description else None
 
             try:
+                sync_book_categories(book, category_names)
+
                 if file and file.filename != "":
                     if not allowed_file(file.filename):
                         flash("Invalid replacement document format.", "error")
@@ -544,7 +596,16 @@ def create_app():
                 flash(f"Failed to update book: {str(e)}", "error")
                 return redirect(url_for("edit_book", book_id=book_id))
 
-        return render_template("edit_book.html", book=book)
+        category_names = ", ".join(
+            link.category.CategoryName for link in book.categories
+        )
+        categories = Category.query.order_by(Category.CategoryName.asc()).all()
+        return render_template(
+            "edit_book.html",
+            book=book,
+            category_names=category_names,
+            categories=categories
+        )
 
     @app.route("/admin/delete_book/<int:book_id>", methods=["POST"])
     @admin_required

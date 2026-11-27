@@ -2,122 +2,119 @@
 {% block title %}Books — GAW Learning Hub{% endblock %}
 
 {% block content %}
-<div class="flex-1 bg-white/40 backdrop-blur-lg border border-white/20 rounded-2xl shadow-lg p-5 md:p-7">
+<div class="max-w-7xl mx-auto p-4 md:p-8">
+  <div class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl p-5 md:p-8 transition-all duration-300">
 
-  <!-- Header -->
-  <div class="flex items-center justify-between mb-5">
-    <div>
-      <h1 class="text-xl font-semibold text-gray-900">Browse Books</h1>
-      <p class="text-sm text-gray-400 mt-0.5">{{ total_count }} books available</p>
-    </div>
-    
-    <!-- Mobile Search -->
-    <div class="sm:hidden flex items-center gap-2 bg-white border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
-      <i class="ti ti-search text-gray-400 text-sm"></i>
-      <input type="text" id="mobileSearch" placeholder="Search…" class="bg-transparent outline-none text-sm text-gray-800 w-28"/>
-    </div>
-  </div>
-
-  <!-- Dynamic Filter Pills from MySQL Categories -->
-  <div class="flex gap-2 flex-wrap mb-6">
-    <button class="filter-pill active-pill px-3 py-1.5 rounded-full text-xs font-medium bg-brand-600 text-white transition-all shadow-sm" data-filter="all">
-      All
-    </button>
-    {% for category in categories %}
-    <button class="filter-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-gray-200 text-gray-600 hover:border-brand-400 hover:text-brand-600 transition-all shadow-sm" data-filter="cat-{{ category.CategoryID }}">
-      {{ category.CategoryName }}
-    </button>
-    {% endfor %}
-  </div>
-
-  <!-- Dynamic Book Grid -->
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" id="bookGrid">
-    {% for book in books %}
-    <a href="{{ url_for('book_detail', book_id=book.BookID) }}"
-       class="book-card bg-white rounded-xl overflow-hidden border border-black/5 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between group"
-       data-cat="cat-{{ book.CategoryID }}"
-       data-title="{{ book.Title | lower }}"
-       data-author="{{ book.Author | lower if book.Author else '' }}">
-      
-      <!-- Cover Image Container -->
-      <div class="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden flex items-center justify-center">
-
-        {% if book.cover_image %}
-          <!-- Render Presigned S3 Image URL -->
-          <img src="{{ book.cover_image | s3_url }}" 
-              alt="{{ book.Title }}" 
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              loading="lazy" />
-        {% else %}
-          <!-- Fallback Gradient Placeholder (for Book #2 where cover_image is NULL) -->
-          <div class="w-full h-full flex flex-col items-center justify-center text-white text-center p-4 bg-gradient-to-br from-brand-600 to-brand-800 group-hover:brightness-105 transition-all">
-            <i class="ti ti-book text-3xl opacity-60 mb-2"></i>
-            <span class="text-[10px] opacity-80 uppercase tracking-widest font-semibold line-clamp-2">
-              {{ book.Title }}
-            </span>
-          </div>
-        {% endif %}
-
-        <!-- File Type Badge -->
-        <span class="absolute top-2 left-2 text-[9px] bg-black/60 backdrop-blur-md text-white font-medium px-2 py-0.5 rounded-full uppercase">
-          {{ book.file_type or 'PDF' }}
-        </span>
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white font-serif">Browse Books Catalog</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Showing <span class="font-semibold text-blue-600 dark:text-amber-400">{{ total_count }}</span> books in collection
+        </p>
       </div>
+      
+      <!-- Mobile Search -->
+      <div class="sm:hidden flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2">
+        <i class="ti ti-search text-slate-400 text-sm"></i>
+        <input type="text" id="mobileSearch" placeholder="Search books…" class="bg-transparent outline-none text-xs text-slate-900 dark:text-white placeholder-slate-400 w-full"/>
+      </div>
+    </div>
 
-      <!-- Card Details -->
-      <div class="p-3 flex-1 flex flex-col justify-between bg-white">
-        <div>
-          <h3 class="text-xs font-semibold text-gray-800 leading-snug mb-0.5 line-clamp-2 group-hover:text-brand-600 transition-colors" title="{{ book.Title }}">
-            {{ book.Title }}
-          </h3>
-          <p class="text-[10px] text-gray-500 truncate mb-2">
-            {{ book.Author or 'Unknown Author' }}
-          </p>
-        </div>
+    <!-- Category Filter Pills -->
+    <div class="flex gap-2 flex-wrap mb-8">
+      <a href="{{ url_for('books') }}" 
+         class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm border {{ 'bg-blue-600 border-blue-600 text-white dark:bg-amber-400 dark:border-amber-400 dark:text-slate-950' if not selected_category_id else 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500 dark:hover:border-amber-400/60 hover:text-slate-900 dark:hover:text-white' }}">
+        All Categories
+      </a>
+      {% for category in categories %}
+      <a href="{{ url_for('books', category_id=category.CategoryID) }}" 
+         class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm border {{ 'bg-blue-600 border-blue-600 text-white dark:bg-amber-400 dark:border-amber-400 dark:text-slate-950' if selected_category_id == category.CategoryID else 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500 dark:hover:border-amber-400/60 hover:text-slate-900 dark:hover:text-white' }}">
+        {{ category.CategoryName }}
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Dynamic Book Grid -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" id="bookGrid">
+      {% for book in books %}
+      <a href="{{ url_for('book_detail', book_id=book.BookID) }}"
+         class="book-card bg-slate-100/80 dark:bg-slate-800/80 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/60 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between group"
+         data-title="{{ book.Title | lower }}"
+         data-author="{{ book.Author | lower if book.Author else '' }}">
         
-        <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-auto">
-          <span class="text-[9px] bg-blue-50 text-brand-600 font-semibold px-2 py-0.5 rounded-full uppercase">
+        <!-- Cover Image Container -->
+        <div class="relative w-full aspect-[3/4] bg-slate-200/50 dark:bg-slate-950/50 overflow-hidden flex items-center justify-center border-b border-slate-200 dark:border-slate-700/60">
+
+          {% if book.cover_image %}
+            <!-- Presigned S3 Image URL -->
+            <img src="{{ book.cover_image | s3_url }}" 
+                alt="{{ book.Title }}" 
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                loading="lazy" />
+          {% else %}
+            <!-- Fallback Gradient Placeholder -->
+            <div class="w-full h-full flex flex-col items-center justify-center text-white text-center p-4 bg-gradient-to-br from-blue-600 to-blue-800 dark:from-amber-500 dark:to-slate-900 group-hover:brightness-105 transition-all">
+              <i class="ti ti-book text-3xl opacity-75 mb-2 dark:text-slate-950"></i>
+              <span class="text-[10px] opacity-90 uppercase tracking-wider font-bold line-clamp-2 dark:text-slate-950">
+                {{ book.Title }}
+              </span>
+            </div>
+          {% endif %}
+
+          <!-- File Type Badge -->
+          <span class="absolute top-2 left-2 text-[9px] bg-slate-900/80 backdrop-blur-md text-white font-semibold px-2 py-0.5 rounded-full uppercase border border-white/10">
             {{ book.file_type or 'PDF' }}
           </span>
-          <span class="w-6 h-6 rounded-md bg-brand-600 flex items-center justify-center group-hover:bg-brand-700 transition-colors shadow-sm">
-            <i class="ti ti-download text-white text-xs"></i>
-          </span>
         </div>
-      </div>
-    </a>
-    {% else %}
-    <div class="col-span-full py-16 text-center text-gray-400 text-sm bg-white rounded-xl border border-gray-200">
-      <i class="ti ti-books text-4xl mb-2 block opacity-40"></i>
-      No books found matching your criteria.
-    </div>
-    {% endfor %}
-  </div>
 
+        <!-- Card Details -->
+        <div class="p-3.5 flex-1 flex flex-col justify-between">
+          <div>
+            <h3 class="text-xs font-bold text-slate-900 dark:text-white leading-snug mb-1 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-amber-400 transition-colors" title="{{ book.Title }}">
+              {{ book.Title }}
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-2">
+              {{ book.Author or 'Unknown Author' }}
+            </p>
+            {% if book.categories %}
+            <div class="flex flex-wrap gap-1 mb-2">
+              {% for book_category in book.categories %}
+              <span class="text-[9px] bg-slate-200/80 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded-md font-medium">
+                {{ book_category.category.CategoryName }}
+              </span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          
+          <!-- Card Footer Action Row -->
+          <div class="flex items-center justify-between pt-2.5 border-t border-slate-200/80 dark:border-slate-700/50 mt-auto">
+            <span class="text-[9px] bg-blue-100 dark:bg-amber-400/10 text-blue-700 dark:text-amber-400 border border-blue-200 dark:border-amber-400/20 font-bold px-2 py-0.5 rounded-full uppercase">
+              {{ book.file_type or 'PDF' }}
+            </span>
+            <span class="w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-amber-400 dark:hover:bg-amber-500 text-white dark:text-slate-950 flex items-center justify-center transition-all shadow-sm">
+              <i class="ti ti-download text-xs"></i>
+            </span>
+          </div>
+        </div>
+      </a>
+      {% else %}
+      <div class="col-span-full py-16 text-center text-slate-400 dark:text-slate-500 text-xs bg-slate-100/50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+        <i class="ti ti-books text-4xl mb-2 block opacity-50"></i>
+        No books found matching your criteria.
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
 </div>
 
 <!-- Client-side Category Filter & Mobile Search JavaScript -->
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    const pills = document.querySelectorAll('.filter-pill');
     const cards = document.querySelectorAll('#bookGrid .book-card');
     const mobileSearch = document.getElementById('mobileSearch');
-    let currentFilter = 'all';
-
-    // Category Filter Logic
-    pills.forEach(pill => {
-      pill.addEventListener('click', function () {
-        pills.forEach(p => {
-          p.classList.remove('active-pill', 'bg-brand-600', 'text-white');
-          p.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-600');
-        });
-
-        this.classList.add('active-pill', 'bg-brand-600', 'text-white');
-        this.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-600');
-
-        currentFilter = this.dataset.filter;
-        filterCards();
-      });
-    });
 
     // Mobile Live Search Logic
     if (mobileSearch) {
@@ -130,12 +127,11 @@
       const query = mobileSearch ? mobileSearch.value.trim().toLowerCase() : '';
 
       cards.forEach(card => {
-        const matchesCategory = (currentFilter === 'all' || card.dataset.cat === currentFilter);
         const matchesQuery = !query || 
           card.dataset.title.includes(query) || 
           card.dataset.author.includes(query);
 
-        card.style.display = (matchesCategory && matchesQuery) ? 'flex' : 'none';
+        card.style.display = matchesQuery ? 'flex' : 'none';
       });
     }
   });

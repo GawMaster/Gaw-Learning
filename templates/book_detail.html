@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}{{ book.Title }} — GAW Learning{% endblock %}
+{% block title %}{{ book.Title }} — GAW Learning Hub{% endblock %}
 
 {% block content %}
-<div class="flex-1 bg-gradient-to-br from-blue-50 via-gray-100 to-blue-50 p-5 md:p-7">
+<div class="max-w-4xl mx-auto p-4 md:p-8">
 
   <!-- Navigation back link -->
-  <a href="{{ url_for('books') }}" class="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-brand-600 mb-5 transition-colors">
-    <i class="ti ti-arrow-left text-sm"></i> Back to books
+  <a href="{{ url_for('books') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-amber-400 mb-6 transition-colors">
+    <i class="ti ti-arrow-left text-base"></i> Back to books catalog
   </a>
 
-  <div class="bg-white rounded-2xl border border-black/5 shadow-sm overflow-hidden max-w-3xl">
+  <div class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl overflow-hidden transition-all duration-300">
     
     <!-- Cover Image / Banner Header -->
-    <div class="relative h-64 sm:h-80 w-full bg-gray-100 flex items-center justify-center overflow-hidden border-b border-gray-100">
+    <div class="relative h-64 sm:h-80 w-full bg-slate-200/50 dark:bg-slate-950/50 flex items-center justify-center overflow-hidden border-b border-slate-200 dark:border-slate-800">
       {% if book.cover_image %}
         <img src="{{ book.cover_image | s3_url }}" 
              alt="{{ book.Title }}" 
-             class="w-full h-full object-contain bg-slate-900/5 p-2" />
+             class="w-full h-full object-contain p-4" />
       {% else %}
         <!-- Gradient Cover Fallback when cover_image is NULL -->
-        <div class="w-full h-full flex flex-col items-center justify-center text-white p-6 bg-gradient-to-br from-brand-600 to-brand-800 text-center">
-          <i class="ti ti-book text-6xl opacity-50 mb-3"></i>
-          <p class="text-xs uppercase tracking-widest font-semibold opacity-80">
-            {{ book.primary_category_name if book.primary_category_name else 'General' }}
+        <div class="w-full h-full flex flex-col items-center justify-center text-white p-6 bg-gradient-to-br from-blue-600 to-blue-800 dark:from-amber-500 dark:to-slate-900 text-center">
+          <i class="ti ti-book text-6xl opacity-75 mb-3 dark:text-slate-950"></i>
+          <p class="text-xs uppercase tracking-widest font-bold opacity-90 dark:text-slate-950">
+            {{ book.primary_category_name if book.primary_category_name else 'General Catalog' }}
           </p>
         </div>
       {% endif %}
@@ -32,15 +32,25 @@
     <div class="p-6 md:p-8">
       <div class="flex items-start justify-between gap-4 flex-wrap">
         <div class="max-w-lg">
-          <span class="text-[10px] bg-blue-50 text-brand-600 font-semibold px-2.5 py-1 rounded-full uppercase">
+          <span class="text-[9px] bg-blue-100 dark:bg-amber-400/10 text-blue-700 dark:text-amber-400 border border-blue-200 dark:border-amber-400/20 font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
             {{ book.file_type or 'PDF' }}
           </span>
-          <h1 class="text-2xl font-bold text-gray-900 mt-2.5 mb-1 leading-tight">
+          <h1 class="text-2xl font-bold text-slate-900 dark:text-white mt-3 mb-1 leading-tight font-serif">
             {{ book.Title }}
           </h1>
-          <p class="text-sm text-gray-500">
-            By <span class="font-medium text-gray-700">{{ book.Author or 'Unknown Author' }}</span>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            By <span class="font-semibold text-slate-700 dark:text-slate-200">{{ book.Author or 'Unknown Author' }}</span>
           </p>
+
+          {% if book.categories %}
+          <div class="flex flex-wrap gap-1.5 mt-3.5">
+            {% for book_category in book.categories %}
+            <a href="{{ url_for('books', category_id=book_category.category.CategoryID) }}" class="text-xs bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 px-3 py-1 rounded-xl font-medium hover:border-blue-500 dark:hover:border-amber-400/60 hover:text-blue-600 dark:hover:text-amber-400 transition-colors">
+              {{ book_category.category.CategoryName }}
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
         </div>
 
         <!-- Download Button linked to S3 File Presigned URL -->
@@ -48,53 +58,53 @@
           <a href="{{ book.file_path | s3_url }}" 
              target="_blank"
              download
-             class="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors flex-shrink-0 shadow-sm">
+             class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 dark:bg-amber-400 dark:hover:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold px-4 py-2.5 rounded-xl transition-all shadow-md flex-shrink-0">
             <i class="ti ti-download text-sm"></i> Download {{ (book.file_type or 'PDF') | upper }}
           </a>
         {% endif %}
       </div>
 
       <!-- Description -->
-      <div class="mt-5 pt-5 border-t border-gray-100">
-        <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Description</h2>
-        <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+      <div class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+        <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Description</h2>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
           {{ book.Description or 'No description available for this book.' }}
         </p>
       </div>
 
       <!-- Metadata Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-gray-100">
-        <div>
-          <p class="text-xs text-gray-400 mb-0.5">ISBN</p>
-          <p class="text-sm font-medium text-gray-700">{{ book.ISBN or 'N/A' }}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+        <div class="bg-slate-100/60 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-0.5">ISBN</p>
+          <p class="text-xs font-mono font-medium text-slate-700 dark:text-slate-300">{{ book.ISBN or 'N/A' }}</p>
         </div>
-        <div>
-          <p class="text-xs text-gray-400 mb-0.5">Format</p>
-          <p class="text-sm font-medium text-gray-700 uppercase">{{ book.file_type or 'PDF' }}</p>
+        <div class="bg-slate-100/60 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Format</p>
+          <p class="text-xs font-medium text-slate-700 dark:text-slate-300 uppercase">{{ book.file_type or 'PDF' }}</p>
         </div>
-        <div>
-          <p class="text-xs text-gray-400 mb-0.5">AI Indexing</p>
-          <p class="text-sm font-medium {{ 'text-emerald-600' if book.is_indexed else 'text-amber-600' }}">
+        <div class="bg-slate-100/60 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-0.5">AI Indexing</p>
+          <p class="text-xs font-semibold {{ 'text-emerald-600 dark:text-emerald-400' if book.is_indexed else 'text-amber-600 dark:text-amber-400' }}">
             {{ 'Indexed (RAG Ready)' if book.is_indexed else 'Processing' }}
           </p>
         </div>
-        <div>
-          <p class="text-xs text-gray-400 mb-0.5">Uploaded</p>
-          <p class="text-sm font-medium text-gray-700">
+        <div class="bg-slate-100/60 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Uploaded</p>
+          <p class="text-xs font-medium text-slate-700 dark:text-slate-300">
             {{ book.uploaded_at.strftime('%b %Y') if book.uploaded_at else 'N/A' }}
           </p>
         </div>
       </div>
 
       <!-- Ask AI Interactive Box -->
-      <div class="mt-6 bg-blue-50/70 border border-blue-100 rounded-xl p-4 flex items-center justify-between gap-4">
+      <div class="mt-6 bg-blue-50/70 dark:bg-slate-800/80 border border-blue-200 dark:border-slate-700/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p class="text-sm font-semibold text-brand-700">Have questions about this book?</p>
-          <p class="text-xs text-brand-600 mt-0.5">Ask our RAG AI chatbot — it can summarize chapters, answer questions, and explain key topics.</p>
+          <p class="text-xs sm:text-sm font-bold text-blue-900 dark:text-amber-400">Have questions about this book?</p>
+          <p class="text-xs text-blue-700 dark:text-slate-300 mt-0.5">Ask our RAG AI chatbot — it can summarize chapters, answer questions, and explain key topics.</p>
         </div>
         <button id="askAboutBook"
-                class="flex-shrink-0 bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm">
-          <i class="ti ti-message-circle text-sm"></i> Ask AI
+                class="flex-shrink-0 bg-blue-600 hover:bg-blue-700 dark:bg-amber-400 dark:hover:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md">
+          <i class="ti ti-sparkles text-sm"></i> Ask AI
         </button>
       </div>
 
@@ -103,7 +113,7 @@
 </div>
 
 <script>
-  document.getElementById('askAboutBook').addEventListener('click', function () {
+  document.getElementById('askAboutBook')?.addEventListener('click', function () {
     const chatToggle = document.getElementById('chatToggle');
     const chatPanel = document.getElementById('chatPanel');
     const chatInput = document.getElementById('chatInput');

@@ -58,6 +58,9 @@ PDF uploads in the Admin Panel automatically trigger text extraction, vector chu
 File Uploads & Local Fallback
 If AWS S3 environment keys are not configured, the app automatically switches to the built-in local file storage fallback in uploads/books/ and uploads/covers/.
 
+Book categories
+Admins can enter comma-separated categories when creating or editing a book. Existing categories are reused, and new ones are added automatically. The Books page filters the catalog by category, and each book's categories link back to the filtered catalog.
+
 Shutting Down the Stack
 To stop all services and preserve data volumes:
 

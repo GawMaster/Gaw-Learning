@@ -73,7 +73,9 @@ class Book(db.Model):
     # Relationships
     downloads = db.relationship('BookDownload', backref='book', lazy=True)
     vector_chunks = db.relationship('VectorChunk', backref='book', lazy=True)
-    categories = db.relationship('BookCategory', backref='book', lazy=True)
+    categories = db.relationship(
+        'BookCategory', backref='book', lazy=True, cascade="all, delete-orphan"
+    )
 
 class BookDownload(db.Model):
     __tablename__ = 'Book_Downloads'
@@ -96,21 +98,21 @@ class VectorChunk(db.Model):
 
 
 # ----------------------------------------------------------------------
-# Categories / Authors
+# Categories
 # ----------------------------------------------------------------------
 
 class Category(db.Model):
-    __tablename__ = 'Authors'  # Note: Named 'Authors' in your ERD diagram
+    __tablename__ = 'Categories'
 
     CategoryID = db.Column(db.Integer, primary_key=True)
-    Category = db.Column(db.String(100), nullable=False)
+    CategoryName = db.Column(db.String(100), nullable=False)
 
     # Relationship
-    book_categories = db.relationship('BookCategory', backref='category_rel', lazy=True)
+    book_categories = db.relationship('BookCategory', backref='category', lazy=True)
 
 
 class BookCategory(db.Model):
     __tablename__ = 'Book_Category'
 
     BookID = db.Column(db.Integer, db.ForeignKey('Books.BookID'), primary_key=True)
-    Category = db.Column(db.Integer, db.ForeignKey('Authors.CategoryID'), primary_key=True)
+    CategoryID = db.Column(db.Integer, db.ForeignKey('Categories.CategoryID'), primary_key=True)
