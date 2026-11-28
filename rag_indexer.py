@@ -15,14 +15,17 @@ from models import db, VectorChunk, Book, ChatSession, ChatMessage, Student
 # ----------------------------------------------------------------------
 # Services Connection Setup
 # ----------------------------------------------------------------------
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
+
 embeddings = OllamaEmbeddings(
     model="nomic-embed-text",
-    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    base_url=OLLAMA_BASE_URL
 )
 
-# Connect directly to standalone ChromaDB container
-CHROMA_HOST = os.getenv("CHROMA_HOST", "chromadb")
-CHROMA_PORT = int(os.getenv("CHROMA_PORT", 8000))
+# Connect directly to standalone ChromaDB container / local host
+CHROMA_HOST = os.getenv("CHROMA_HOST", "localhost")
+CHROMA_PORT = int(os.getenv("CHROMA_PORT", "8000"))
 
 chroma_client = chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)
 
@@ -32,10 +35,13 @@ vector_store = Chroma(
     embedding_function=embeddings
 )
 
+# Optimized ChatOllama instance for fast CPU execution
 llm = ChatOllama(
-    model="llama3.2",
-    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-    temperature=0
+    model=OLLAMA_MODEL,
+    base_url=OLLAMA_BASE_URL,
+    temperature=0,
+    num_ctx=1024,      # Restricts context window evaluation workload on CPU
+    num_predict=256    # Caps output response length to prevent worker timeouts
 )
 
 

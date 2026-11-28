@@ -8,12 +8,18 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: mysecretpassword
-      MYSQL_DATABASE: my_local_db
+      MYSQL_DATABASE: gaw_learning_db
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./gawlearning.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   # 2. Vector Database Container for RAG
   chromadb:
@@ -24,6 +30,12 @@ services:
       - "8000:8000"
     volumes:
       - chroma_data:/chroma/chroma
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8000 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
   # 3. Local LLM & Embeddings Container
   ollama:
@@ -32,18 +44,27 @@ services:
     restart: unless-stopped
     ports:
       - "11434:11434"
+    environment:
+      - OLLAMA_KEEP_ALIVE=-1  # Keeps model warm in RAM for immediate responses
     volumes:
       - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
-  # 4. Automate Model Downloads (Runs once on compose up)
+  # 4. Automate Model Downloads
   ollama-pull-models:
     image: ollama/ollama:latest
     container_name: flask-ollama-pull
     environment:
       - OLLAMA_HOST=http://ollama:11434
-    entrypoint: [ "sh", "-c", "ollama pull llama3.2 && ollama pull nomic-embed-text" ]
+    entrypoint: [ "sh", "-c", "ollama pull llama3.2:1b && ollama pull nomic-embed-text" ]
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
 
   # 5. Flask Application Container
   web:
@@ -62,13 +83,18 @@ services:
       - DB_PASSWORD=mysecretpassword
       - DB_NAME=gaw_learning_db
       - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.2:1b
       - CHROMA_HOST=chromadb
       - CHROMA_PORT=8000
     depends_on:
-      - db
-      - chromadb
-      - ollama
-      - ollama-pull-models
+      db:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      ollama-pull-models:
+        condition: service_completed_successfully
     volumes:
       - ./uploads:/app/uploads
 
