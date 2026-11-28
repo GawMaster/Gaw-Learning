@@ -4,6 +4,7 @@ import tempfile
 from datetime import datetime, timezone
 
 import chromadb
+from dotenv import load_dotenv
 from flask import current_app
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -13,8 +14,11 @@ from langchain_ollama import OllamaEmbeddings, ChatOllama
 from models import db, VectorChunk, Book, ChatSession, ChatMessage, Student
 
 # ----------------------------------------------------------------------
-# Services Connection Setup
+# Services & Environment Connection Setup
 # ----------------------------------------------------------------------
+# Load .env without overriding environment variables set by Docker Compose
+load_dotenv(override=False)
+
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 
